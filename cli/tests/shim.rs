@@ -169,6 +169,24 @@ fn text(output: &Output) -> String {
 }
 
 #[test]
+fn a_closed_output_ends_the_command_without_a_panic() {
+    let world = World::new();
+    let home = world.home.clone();
+    world.ok(&home, &["add", "work"]);
+    for args in ["--help", "list", "rule list", "doctor"] {
+        let output = world
+            .command(Path::new("/bin/sh"), &home)
+            .arg("-c")
+            .arg(format!("(sleep 0.3; exec '{ORBERUS}' {args}) | true"))
+            .output()
+            .unwrap();
+        let errors = String::from_utf8_lossy(&output.stderr);
+        assert!(!errors.contains("panicked"), "orberus {args}: {errors}");
+        assert!(!errors.contains("Broken pipe"), "orberus {args}: {errors}");
+    }
+}
+
+#[test]
 fn codex_run_uses_the_shared_rules_and_its_own_profile_directories() {
     let world = World::new();
     let home = &world.home;
